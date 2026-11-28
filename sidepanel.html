@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESB Shortcut Manager</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body class="theme-dark">
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <img src="assets/icons/icon48.png" alt="Logo" class="brand-icon">
+        <div class="brand-text">
+          <h1>ESB Shortcut</h1>
+          <span class="subtext">Manager & Focus Controller</span>
+        </div>
+      </div>
+      <div class="tab-status" id="tabStatusBadge" title="Status Halaman Aktif">
+        <span class="status-dot"></span>
+        <span class="status-domain" id="statusDomain">Mendeteksi...</span>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="tab-shortcuts" id="navBtnShortcuts">
+        <span class="tab-icon">⚡</span>
+        <span class="tab-label">Shortcuts</span>
+        <span class="badge" id="shortcutsCountBadge">0</span>
+      </button>
+      <button class="nav-tab" data-tab="tab-logs" id="navBtnLogs">
+        <span class="tab-icon">📋</span>
+        <span class="tab-label">Logs</span>
+        <span class="badge" id="logsCountBadge">0</span>
+      </button>
+      <button class="nav-tab" data-tab="tab-settings" id="navBtnSettings">
+        <span class="tab-icon">⚙️</span>
+        <span class="tab-label">Settings</span>
+      </button>
+      <button class="nav-tab" data-tab="tab-contekan" id="navBtnContekan">
+        <span class="tab-icon">📝</span>
+        <span class="tab-label">Inject</span>
+        <span class="badge" id="contekanCountBadge">0</span>
+      </button>
+    </nav>
+
+    <!-- Sticky Global Navbar Stop Injection Bar (Tampil di semua tab saat makro jalan) -->
+    <div class="nav-macro-stop-bar" id="navMacroStopBar" style="display: none;">
+      <div class="nav-macro-status">
+        <span class="nav-pulse-dot"></span>
+        <span id="navMacroStatusText">Menjalankan injeksi makro...</span>
+      </div>
+      <button type="button" class="btn-nav-stop-macro" id="btnNavStopMacro" title="Hentikan injeksi makro sekarang juga">
+        ⏹ Stop Injeksi
+      </button>
+    </div>
+
+    <!-- Global Toast Alert in Sidepanel -->
+    <div class="panel-alert" id="panelAlert" style="display: none;"></div>
+
+    <!-- MAIN CONTENT AREAS -->
+    <main class="app-content">
+
+      <!-- ============================================== -->
+      <!-- TAB 1: SHORTCUTS -->
+      <!-- ============================================== -->
+      <section class="tab-pane active" id="tab-shortcuts">
+        <!-- Action Picker Card -->
+        <div class="card action-card">
+          <div class="picker-controls">
+            <button class="btn btn-primary btn-block btn-pulse" id="btnSelectElement">
+              <span class="btn-icon">🔍</span>
+              <span id="btnSelectElementText">Select Element</span>
+            </button>
+            <button class="btn btn-danger btn-block" id="btnCancelPicker" style="display: none;">
+              Batal Memilih
+            </button>
+          </div>
+          <p class="help-text">Klik tombol di atas lalu klik input pada form ESB untuk membuat shortcut.</p>
+        </div>
+
+        <!-- Selected Element / Edit Form Modal Card -->
+        <div class="card form-card" id="formCard" style="display: none;">
+          <div class="card-header">
+            <h3 id="formTitle">Konfigurasi Shortcut</h3>
+            <button class="btn-close" id="btnCloseForm" title="Tutup">✕</button>
+          </div>
+
+          <!-- Metadata Chips Preview -->
+          <div class="meta-chips" id="metaChips"></div>
+
+          <form id="shortcutForm">
+            <input type="hidden" id="shortcutId">
+
+            <!-- Pilihan Aksi: FOCUS, CLICK -->
+            <div class="form-group">
+              <label>Aksi Shortcut <span class="req">*</span></label>
+              <div class="action-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <label class="action-choice">
+                  <input type="radio" name="shortcutAction" value="FOCUS" checked>
+                  <div class="action-card-option">
+                    <span class="action-ico">🎯</span>
+                    <span class="action-name">Fokus</span>
+                    <span class="action-desc">Pindah fokus ke input form</span>
+                  </div>
+                </label>
+                <label class="action-choice">
+                  <input type="radio" name="shortcutAction" value="CLICK">
+                  <div class="action-card-option">
+                    <span class="action-ico">🖱️</span>
+                    <span class="action-name">Klik</span>
+                    <span class="action-desc">Centang checkbox / klik tombol</span>
+                  </div>
+                </label>
+              </div>
+              <div class="action-helper-hint" id="actionHelperHint"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="shortcutName">Nama Shortcut <span class="req">*</span></label>
+              <input type="text" id="shortcutName" class="form-control" placeholder="Contoh: Supplier Input" required>
+            </div>
+
+            <div class="form-group">
+              <label for="keyComboInput">Kombinasi Tombol <span class="req">*</span></label>
+              <div class="key-recorder-box">
+                <input type="text" id="keyComboInput" class="form-control" placeholder="Tekan kombinasi tombol (misal: Alt+Z)" readonly required>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnRecordKey">Rekam Tombol</button>
+              </div>
+              <small class="form-hint" id="keyComboHint">Klik kolom lalu tekan tombol di keyboard Anda.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="primarySelector">Selector Utama <span class="req">*</span></label>
+              <input type="text" id="primarySelector" class="form-control code-font" placeholder="Contoh: input#supplier_id" required>
+            </div>
+
+            <div class="form-group">
+              <label for="fallbackSelector">Selector Fallback (Alternatif)</label>
+              <input type="text" id="fallbackSelector" class="form-control code-font" placeholder="Contoh: input[name='supplier_name']">
+            </div>
+
+            <div class="form-check" id="groupSelectOnFocus">
+              <input type="checkbox" id="chkSelectOnFocus" checked>
+              <label for="chkSelectOnFocus">Pilih seluruh teks saat fokus (.select())</label>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-success" id="btnSaveShortcut">Simpan Shortcut</button>
+              <button type="button" class="btn btn-secondary" id="btnCancelForm">Batal</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Shortcuts List Header & Filter -->
+        <div class="list-section">
+          <div class="list-header">
+            <h3>Daftar Shortcut (<span id="totalShortcutsCount">0</span>)</h3>
+            <input type="text" id="searchShortcuts" class="form-control form-control-sm" placeholder="Cari shortcut...">
+          </div>
+
+          <!-- Shortcuts Container -->
+          <div class="shortcuts-list" id="shortcutsList">
+            <!-- Items injected by JS -->
+          </div>
+
+          <!-- Empty State -->
+          <div class="empty-state" id="shortcutsEmptyState" style="display: none;">
+            <div class="empty-icon">⌨️</div>
+            <p>Belum ada shortcut tersimpan.</p>
+            <p class="empty-sub">Gunakan <strong>Select Element</strong> untuk memilih input dari form ESB.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- TAB 2: ACTIVITY LOGS -->
+      <!-- ============================================== -->
+      <section class="tab-pane" id="tab-logs">
+        <!-- Record Transaction Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Catat Transaksi Berhasil</h3>
+          </div>
+          <p class="help-text">Konfirmasi manual ID transaksi/invoice yang telah berhasil disimpan di ESB.</p>
+          <form id="logForm" class="log-form">
+            <div class="log-input-group">
+              <input type="text" id="txIdInput" class="form-control" placeholder="Contoh: INV-00125" required>
+              <button type="submit" class="btn btn-success" id="btnSaveLog">
+                <span>✅ Catat Berhasil</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Logs History Section -->
+        <div class="list-section">
+          <div class="list-header">
+            <h3>Riwayat Transaksi (<span id="totalLogsCount">0</span>/2.000)</h3>
+          </div>
+
+          <!-- Search & Date Filter Bar -->
+          <div class="filter-bar">
+            <input type="text" id="searchLogsId" class="form-control form-control-sm" placeholder="Cari ID transaksi...">
+            <input type="date" id="filterLogsDate" class="form-control form-control-sm">
+            <button class="btn btn-secondary btn-sm" id="btnResetLogsFilter" title="Reset Filter">✕</button>
+          </div>
+
+          <!-- Logs List Container -->
+          <div class="logs-list" id="logsList">
+            <!-- Logs injected by JS -->
+          </div>
+
+          <!-- Empty State Logs -->
+          <div class="empty-state" id="logsEmptyState" style="display: none;">
+            <div class="empty-icon">📄</div>
+            <p>Belum ada catatan transaksi.</p>
+            <p class="empty-sub">Input ID di atas lalu klik "Catat Berhasil".</p>
+          </div>
+
+          <!-- Clear All Logs Action -->
+          <div class="list-footer" id="logsFooter" style="display: none;">
+            <button class="btn btn-danger-outline btn-sm btn-block" id="btnClearAllLogs">
+              🗑️ Hapus Seluruh Riwayat Log
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- TAB 3: SETTINGS -->
+      <!-- ============================================== -->
+      <section class="tab-pane" id="tab-settings">
+        <!-- Storage Usage -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Kapasitas Penyimpanan</h3>
+          </div>
+          <div class="storage-info">
+            <div class="storage-bar-bg">
+              <div class="storage-bar-fill" id="storageBarFill" style="width: 1%;"></div>
+            </div>
+            <div class="storage-text">
+              <span id="storageUsedText">0 KB</span> terpakai (Chrome Local Storage)
+            </div>
+          </div>
+        </div>
+
+        <!-- Backup & Restore (JSON) -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Backup & Restore (JSON)</h3>
+          </div>
+          <p class="help-text">Ekspor dan impor semua shortcut, riwayat log, dan preferensi extension.</p>
+          
+          <div class="backup-actions">
+            <button class="btn btn-primary btn-block" id="btnExportJson">
+              📥 Export Konfigurasi (.json)
+            </button>
+
+            <div class="import-divider"><span>atau impor file</span></div>
+
+            <div class="import-mode-selection">
+              <label class="radio-label">
+                <input type="radio" name="importMode" value="merge" checked>
+                <span>Merge (Gabungkan tanpa duplikat)</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="importMode" value="replace">
+                <span>Replace (Timpa seluruh data)</span>
+              </label>
+            </div>
+
+            <input type="file" id="importFileInput" accept=".json" style="display: none;">
+            <button class="btn btn-secondary btn-block" id="btnTriggerImport">
+              📤 Pilih File JSON untuk Import
+            </button>
+          </div>
+        </div>
+
+        <!-- Preferences -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Pengaturan Preferensi</h3>
+          </div>
+          <div class="pref-options">
+            <label class="form-check">
+              <input type="checkbox" id="prefSelectOnFocus">
+              <span>Pilih seluruh teks otomatis saat input difokuskan (.select())</span>
+            </label>
+            <label class="form-check">
+              <input type="checkbox" id="prefHighlightFocus">
+              <span>Highlight visual bercahaya saat elemen dituju shortcut</span>
+            </label>
+            <label class="form-check">
+              <input type="checkbox" id="prefToastNotification">
+              <span>Tampilkan notifikasi toast di halaman web ESB</span>
+            </label>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnSavePreferences" style="margin-top: 12px;">
+            Simpan Pengaturan
+          </button>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="card danger-card">
+          <div class="card-header">
+            <h3>Danger Zone</h3>
+          </div>
+          <p class="help-text">Menghapus seluruh shortcut, preferences, dan activity logs.</p>
+          <button class="btn btn-danger btn-block" id="btnResetAllData">
+            ⚠️ Reset Seluruh Data Extension
+          </button>
+        </div>
+
+        <!-- Version Footer -->
+        <div class="app-version-footer">
+          <span>ESB Shortcut Manager v1.0.0</span>
+          <span>Manifest V3 • Offline & Local Only</span>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- TAB 4: CONTEKAN SUPPLIER (CHEAT SHEET) -->
+      <!-- ============================================== -->
+      <section class="tab-pane" id="tab-contekan">
+        <!-- Toolbar & Search -->
+        <div class="card contekan-toolbar-card">
+          <!-- Tombol Eksekusi Otomatis Macro -->
+          <div class="contekan-macro-action-row">
+            <button class="btn btn-success btn-block btn-macro-start" id="btnStartAutoMacro" title="Inject seluruh data yang belum sukses secara berurutan di https://erp.esb.co.id/purchase-invoice/index">
+              🚀 Inject Semua (1-Klik Eksekusi Sekarang)
+            </button>
+            <button class="btn btn-danger btn-block" id="btnStopAutoMacro" style="display: none;">
+              ⏹️ Hentikan Injeksi Sekarang
+            </button>
+          </div>
+          <div class="macro-options-row">
+            <label class="form-check" style="margin-bottom: 0; font-size: 11px;">
+              <input type="checkbox" id="chkAutoSaveOnSingle" checked>
+              <span>Otomatis klik <strong>Save</strong> jika nominal GR cocok</span>
+            </label>
+            <button type="button" class="btn-reset-statuses" id="btnResetMacroStatuses" title="Bersihkan semua label status hijau/merah di kartu">
+              ↺ Reset Status
+            </button>
+          </div>
+          <!-- Mode Khusus Injeksi + Ongkir (Terpisah dari Mode Normal) -->
+          <div class="macro-ongkir-mode-row" id="macroOngkirModeBox">
+            <label class="form-check" style="margin-bottom: 0; font-size: 11px; width: 100%;">
+              <input type="checkbox" id="chkOngkirMode">
+              <span>🚚 <strong>Mode Injeksi + Ongkir</strong> <small style="opacity:0.8;">(Isi selisih DB − Total ESB ke akun Ongkir)</small></span>
+            </label>
+          </div>
+          <div class="macro-pacing-row">
+            <label for="selectMacroPacing">⏱️ Ritme Anti-Limit:</label>
+            <select id="selectMacroPacing" class="form-control form-control-sm">
+              <option value="safe" selected>🛡️ Aman (Jeda 5–8 dtk + istirahat tiap 8 data)</option>
+              <option value="relaxed">🐢 Santai (Jeda 10–15 dtk + istirahat tiap 6 data)</option>
+              <option value="fast">⚡ Cepat (Jeda 2–4 dtk • khusus &lt; 5 data)</option>
+            </select>
+          </div>
+
+          <!-- Banner Status Eksekusi Macro -->
+          <div class="macro-progress-banner" id="macroProgressBanner" style="display: none;">
+            <div class="progress-info">
+              <span class="progress-spin">⏳</span>
+              <span id="macroProgressText">Memproses baris data...</span>
+            </div>
+            <div class="progress-stats">
+              <span class="stat-badge stat-badge-success" id="macroStatSuccess">✓ 0 Sukses</span>
+              <span class="stat-badge stat-badge-failed" id="macroStatFailed">✕ 0 Gagal</span>
+            </div>
+          </div>
+
+          <div class="contekan-search-row">
+            <input type="text" id="searchContekan" class="form-control" placeholder="🔍 Cari nama supplier / item / GR / outlet...">
+          </div>
+          <div class="contekan-btn-row">
+            <button class="btn btn-primary btn-sm" id="btnToggleImportContekan">
+              📥 Tempel JSON
+            </button>
+            <button class="btn btn-secondary btn-sm" id="btnToggleAddContekan">
+              ➕ Tambah Manual
+            </button>
+            <button class="btn btn-danger-outline btn-sm" id="btnClearContekan" title="Hapus semua contekan">
+              🗑️ Hapus Semua
+            </button>
+          </div>
+        </div>
+
+        <!-- Import JSON Form Drawer/Card -->
+        <div class="card" id="contekanImportCard" style="display: none;">
+          <div class="card-header">
+            <h3>Impor Data JSON Contekan</h3>
+            <button class="btn-close" id="btnCloseImportContekan">✕</button>
+          </div>
+          <p class="help-text">Tempel format JSON dari Audit Data Tools atau array of objects.</p>
+          <div class="form-group">
+            <textarea id="contekanJsonInput" class="form-control code-font" rows="6" placeholder='Tempel data JSON di sini (misal: {"data": [{"No.": 1, "Suplier / Vendor": "PT INDOLAKTO ...", ...}]})'></textarea>
+          </div>
+          <div class="import-mode-selection" style="margin-bottom: 12px;">
+            <label class="radio-label">
+              <input type="radio" name="contekanImportMode" value="replace" checked>
+              <span>Replace (Timpa seluruh contekan saat ini)</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="contekanImportMode" value="merge">
+              <span>Merge (Tambahkan ke contekan yang ada)</span>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-success" id="btnProcessImportContekan">Impor Data</button>
+            <button class="btn btn-secondary" id="btnCancelImportContekan">Batal</button>
+          </div>
+        </div>
+
+        <!-- Manual Add Form Drawer/Card -->
+        <div class="card" id="contekanAddCard" style="display: none;">
+          <div class="card-header">
+            <h3>Tambah Supplier Manual</h3>
+            <button class="btn-close" id="btnCloseAddContekan">✕</button>
+          </div>
+          <form id="formAddContekan">
+            <div class="form-group">
+              <label for="inputContekanSupplier">Nama Supplier / Vendor <span class="req">*</span></label>
+              <input type="text" id="inputContekanSupplier" class="form-control" placeholder="Contoh: PT INDOLAKTO JEMBER" required>
+            </div>
+            <div class="form-group">
+              <label for="inputContekanOutlet">Outlet / Cabang (Opsional)</label>
+              <input type="text" id="inputContekanOutlet" class="form-control" placeholder="Contoh: CJB">
+            </div>
+            <div class="form-group">
+              <label for="inputContekanGR">No Good Receive (No GR) <span class="req">*</span></label>
+              <input type="text" id="inputContekanGR" class="form-control code-font" placeholder="Contoh: GR202611030154" required>
+            </div>
+            <div class="form-group">
+              <label for="inputContekanDate">Tanggal Terima (Opsional)</label>
+              <input type="text" id="inputContekanDate" class="form-control" placeholder="Contoh: Tuesday, 03 November 2026">
+            </div>
+            <div class="form-group">
+              <label for="inputContekanItem">Items & Qty (Opsional)</label>
+              <input type="text" id="inputContekanItem" class="form-control" placeholder="Contoh: ICE CREAM (2PAIL)">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <div class="form-group">
+                <label for="inputContekanBeforeTax">Before Tax</label>
+                <input type="number" id="inputContekanBeforeTax" class="form-control" placeholder="270270">
+              </div>
+              <div class="form-group">
+                <label for="inputContekanAfterTax">After Tax</label>
+                <input type="number" id="inputContekanAfterTax" class="form-control" placeholder="300000">
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-success">Simpan</button>
+              <button type="button" class="btn btn-secondary" id="btnCancelAddContekan">Batal</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Contekan List Section -->
+        <div class="list-section">
+          <div class="list-header" style="flex-direction: row; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 13px;">Daftar Contekan Supplier (<span id="totalContekanCount">0</span>)</h3>
+            <span style="font-size: 11px; color: var(--accent-green); font-weight: 600;">📋 Klik No GR untuk salin</span>
+          </div>
+
+          <!-- Filter Status: Semua / Berhasil / Gagal / Belum -->
+          <div class="contekan-status-filter-bar" id="contekanStatusFilterBar">
+            <button type="button" class="status-filter-pill active" data-status="all" id="filterBtnAll">
+              <span>Semua</span> <span class="pill-count" id="filterCountAll">0</span>
+            </button>
+            <button type="button" class="status-filter-pill pill-success" data-status="success" id="filterBtnSuccess">
+              <span>✓ Sukses</span> <span class="pill-count" id="filterCountSuccess">0</span>
+            </button>
+            <button type="button" class="status-filter-pill pill-failed" data-status="failed" id="filterBtnFailed">
+              <span>✕ Gagal</span> <span class="pill-count" id="filterCountFailed">0</span>
+            </button>
+            <button type="button" class="status-filter-pill pill-pending" data-status="pending" id="filterBtnPending">
+              <span>⏳ Belum</span> <span class="pill-count" id="filterCountPending">0</span>
+            </button>
+          </div>
+
+          <!-- Bar Pilihan Centang untuk Inject -->
+          <div class="contekan-selection-bar" id="contekanSelectionBar">
+            <label class="select-all-label" title="Centang / lepas centang semua item yang tampil">
+              <input type="checkbox" id="chkSelectAllContekan" checked>
+              <span>Pilih (<strong id="selectedContekanCount">0</strong>)</span>
+            </label>
+            <div class="selection-quick-btns">
+              <button type="button" class="btn-sel-quick btn-sel-ongkir" id="btnSelectOngkirContekan" title="Centang khusus data yang ada tulisan + Ongkir">+Ongkir</button>
+              <button type="button" class="btn-sel-quick" id="btnSelectPendingContekan" title="Centang hanya yang belum berhasil / gagal">Belum</button>
+              <button type="button" class="btn-sel-quick" id="btnSelectAllContekan" title="Centang semua">Semua</button>
+              <button type="button" class="btn-sel-quick" id="btnSelectNoneContekan" title="Kosongkan semua centangan">Reset</button>
+            </div>
+          </div>
+
+          <!-- Container -->
+          <div class="contekan-list" id="contekanList">
+            <!-- Items injected by JS -->
+          </div>
+
+          <!-- Empty State -->
+          <div class="empty-state" id="contekanEmptyState" style="display: none;">
+            <div class="empty-icon">📝</div>
+            <p>Belum ada data contekan supplier.</p>
+            <p class="empty-sub">Klik tombol "Tempel JSON" untuk memasukkan data contekan.</p>
+            <button class="btn btn-secondary btn-sm" id="btnRestoreDefaultContekan" style="margin-top: 10px;">
+              🔄 Muat Data Contoh
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Scripts -->
+  <script src="storage.js"></script>
+  <script src="shortcut-manager.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
+
