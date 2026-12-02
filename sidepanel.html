@@ -44,6 +44,11 @@
         <span class="tab-label">Inject</span>
         <span class="badge" id="contekanCountBadge">0</span>
       </button>
+      <button class="nav-tab" data-tab="tab-opname" id="navBtnOpname">
+        <span class="tab-icon">📦</span>
+        <span class="tab-label">Opname</span>
+        <span class="badge" id="opnameCountBadge">0</span>
+      </button>
     </nav>
 
     <!-- Sticky Global Navbar Stop Injection Bar (Tampil di semua tab saat makro jalan) -->
@@ -514,6 +519,171 @@
         </div>
       </section>
 
+      <!-- ============================================== -->
+      <!-- TAB 5: STOCK OPNAME INJECTOR (DUAL SLOT: GUDANG & SECTION) -->
+      <!-- ============================================== -->
+      <section class="tab-pane" id="tab-opname">
+        <!-- Slot Switcher Card: GUDANG vs SECTION -->
+        <div class="card opname-slot-card">
+          <div class="opname-slot-label-top">PILIH SLOT KOLOM TARGET INPUT ESB:</div>
+          <div class="opname-slot-switcher">
+            <button type="button" class="opname-slot-btn active" data-slot="gudang" id="btnSlotGudang">
+              <span class="slot-title">🏢 SLOT GUDANG</span>
+              <span class="slot-sub" id="slotSubGudang">0/0 Selesai</span>
+            </button>
+            <button type="button" class="opname-slot-btn" data-slot="section" id="btnSlotSection">
+              <span class="slot-title">🍳 SLOT SECTION</span>
+              <span class="slot-sub" id="slotSubSection">0/0 Selesai</span>
+            </button>
+          </div>
+
+          <!-- Metadata Kartu Stok Opname -->
+          <div class="opname-doc-meta" id="opnameDocMeta" style="display: none;">
+            <div class="doc-meta-title" id="opnameMetaTitle">-</div>
+            <div class="doc-meta-sub" id="opnameMetaSub">-</div>
+          </div>
+
+          <!-- Tombol Eksekusi Utama Stock Opname -->
+          <div class="contekan-macro-action-row" style="margin-top: 4px;">
+            <button type="button" class="btn btn-success btn-block btn-macro-start" id="btnStartOpnameMacro">
+              🚀 Inject Opname Tercentang
+            </button>
+            <button type="button" class="btn btn-danger btn-block" id="btnStopOpnameMacro" style="display: none;">
+              ⏹️ Hentikan Injeksi Opname
+            </button>
+          </div>
+
+          <div class="macro-pacing-row">
+            <label for="selectOpnamePacing">⏱️ Ritme Input:</label>
+            <select id="selectOpnamePacing" class="form-control form-control-sm">
+              <option value="normal" selected>🛡️ Stabil (Jeda 1.5–3 dtk antar item)</option>
+              <option value="safe">🐢 Aman Anti-Limit (Jeda 3–5 dtk + rehat)</option>
+              <option value="fast">⚡ Cepat (Jeda 0.8 dtk)</option>
+            </select>
+          </div>
+
+          <!-- Progress Banner Opname -->
+          <div class="macro-progress-banner" id="opnameProgressBanner" style="display: none;">
+            <div class="progress-info">
+              <span class="progress-spin">📦</span>
+              <span id="opnameProgressText">Siap menginjeksi...</span>
+            </div>
+            <div class="progress-stats">
+              <span class="stat-badge stat-badge-success" id="opnameStatSuccess">✓ 0</span>
+              <span class="stat-badge stat-badge-failed" id="opnameStatFailed">✕ 0</span>
+            </div>
+          </div>
+
+          <!-- Search & Action Buttons -->
+          <div class="contekan-search-row">
+            <input type="text" id="searchOpname" class="form-control" placeholder="🔍 Cari nama produk / satuan (@)...">
+          </div>
+          <div class="contekan-btn-row opname-action-btn-row">
+            <button type="button" class="btn btn-primary btn-sm" id="btnToggleImportOpname">
+              📥 Input JSON
+            </button>
+            <button type="button" class="btn btn-success btn-sm" id="btnExportOpnameExcel" title="Download hasil injeksi ke file Excel (.xls)">
+              📊 Excel
+            </button>
+            <button type="button" class="btn btn-warning-outline btn-sm" id="btnFixOpnameOverlay" title="Bersihkan overlay hitam popup yang nyangkut tanpa perlu refresh halaman!">
+              🧹 Fix Layar
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnToggleOpnameLogs" title="Lihat riwayat log injeksi Stock Opname">
+              📜 Log (<span id="opnameLogsBadge">0</span>)
+            </button>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="btnClearOpnameData" title="Hapus data opname">
+              🗑️
+            </button>
+          </div>
+        </div>
+
+        <!-- Drawer Import JSON Opname -->
+        <div class="card" id="opnameImportCard" style="display: none;">
+          <div class="card-header">
+            <h3>Impor JSON Kartu Stok Opname</h3>
+            <button type="button" class="btn-close" id="btnCloseImportOpname">✕</button>
+          </div>
+          <p class="help-text">Tempel teks JSON Stock Opname atau unggah file <code>.json</code>.</p>
+          <div class="form-group">
+            <textarea id="opnameJsonInput" class="form-control code-font" rows="6" placeholder='Tempel JSON Kartu Stok Opname di sini (memuat "judul", "items": [{"nama": "...", "qty_gudang": ..., "qty_section": ...}])'></textarea>
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:10px; align-items:center; justify-content:space-between;">
+            <input type="file" id="opnameFileInput" accept=".json" style="display:none;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnPickOpnameFile">📂 Pilih File .json</button>
+            <label class="form-check" style="margin-bottom:0;">
+              <input type="checkbox" id="chkOpnameAutoDownloadExcel" checked>
+              <span>Auto-download Excel saat batch selesai</span>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-success" id="btnProcessImportOpname">Muat Data Opname</button>
+            <button type="button" class="btn btn-secondary" id="btnCancelImportOpname">Batal</button>
+          </div>
+        </div>
+
+        <!-- Drawer Riwayat Log Stock Opname -->
+        <div class="card" id="opnameLogsCard" style="display: none;">
+          <div class="card-header">
+            <h3>Riwayat Log Stock Opname</h3>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" class="btn-reset-statuses" id="btnClearOpnameLogs">Hapus Log</button>
+              <button type="button" class="btn-close" id="btnCloseOpnameLogs">✕</button>
+            </div>
+          </div>
+          <div class="logs-list" id="opnameLogsList" style="max-height: 240px;"></div>
+        </div>
+
+        <!-- Daftar Produk Stock Opname -->
+        <div class="list-section">
+          <div class="list-header" style="flex-direction: row; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 12.5px;">Item <span id="opnameActiveSlotLabel" style="color:#38bdf8;">GUDANG</span> (<span id="totalOpnameCount">0</span>)</h3>
+            <button type="button" class="btn-reset-statuses" id="btnResetOpnameSlotStatus" title="Reset status selesai/gagal pada slot aktif ini">
+              ↺ Reset Slot Ini
+            </button>
+          </div>
+
+          <!-- Filter Status Opname -->
+          <div class="contekan-status-filter-bar" id="opnameStatusFilterBar">
+            <button type="button" class="status-filter-pill active" data-opstatus="all">
+              <span>Semua</span> <span class="pill-count" id="opFilterCountAll">0</span>
+            </button>
+            <button type="button" class="status-filter-pill pill-success" data-opstatus="success">
+              <span>✓ Selesai</span> <span class="pill-count" id="opFilterCountSuccess">0</span>
+            </button>
+            <button type="button" class="status-filter-pill pill-failed" data-opstatus="failed">
+              <span>✕ Gagal</span> <span class="pill-count" id="opFilterCountFailed">0</span>
+            </button>
+            <button type="button" class="status-filter-pill pill-pending" data-opstatus="pending">
+              <span>⏳ Belum</span> <span class="pill-count" id="opFilterCountPending">0</span>
+            </button>
+          </div>
+
+          <!-- Bar Pilih Centang Opname -->
+          <div class="contekan-selection-bar" id="opnameSelectionBar">
+            <label class="select-all-label">
+              <input type="checkbox" id="chkSelectAllOpname" checked>
+              <span>Pilih (<strong id="selectedOpnameCount">0</strong>)</span>
+            </label>
+            <div class="selection-quick-btns">
+              <button type="button" class="btn-sel-quick btn-sel-ongkir" id="btnSelectNonZeroOpname" title="Centang hanya yang belum selesai & stok > 0">Stok &gt; 0</button>
+              <button type="button" class="btn-sel-quick" id="btnSelectPendingOpname" title="Centang semua yang belum selesai (termasuk stok 0)">Belum</button>
+              <button type="button" class="btn-sel-quick" id="btnSelectAllOpname">Semua</button>
+              <button type="button" class="btn-sel-quick" id="btnSelectNoneOpname">Reset</button>
+            </div>
+          </div>
+
+          <!-- List Container -->
+          <div class="contekan-list" id="opnameList"></div>
+
+          <!-- Empty State -->
+          <div class="empty-state" id="opnameEmptyState" style="display: none;">
+            <div class="empty-icon">📦</div>
+            <p>Belum ada data Kartu Stok Opname.</p>
+            <p class="empty-sub">Buka <code>https://erp.esb.co.id/stock-opname/create</code> lalu klik <strong>📥 Input JSON</strong>.</p>
+          </div>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -521,6 +691,7 @@
   <script src="storage.js"></script>
   <script src="shortcut-manager.js"></script>
   <script src="sidepanel.js"></script>
+  <script src="stock-opname-panel.js"></script>
 </body>
 </html>
 

@@ -135,5 +135,58 @@
       }
     } catch (e) {}
   });
+
+  // 6. Helper khusus Stock Opname: Set nilai desimal/inputmask Current Stock di baris Input Stock Opname
+  window.addEventListener('esb:set-opname-qty', function (ev) {
+    try {
+      const detail = ev && ev.detail ? ev.detail : {};
+      const qtyStr = String(detail.qty ?? '0');
+      const targetEl = detail.selector ? document.querySelector(detail.selector) : null;
+      if (!targetEl) return;
+
+      targetEl.focus();
+      if (targetEl.inputmask && typeof targetEl.inputmask.setValue === 'function') {
+        targetEl.inputmask.setValue(qtyStr);
+      } else if (window.jQuery) {
+        window.jQuery(targetEl).val(qtyStr);
+      } else {
+        targetEl.value = qtyStr;
+      }
+
+      if (window.jQuery) {
+        const $el = window.jQuery(targetEl);
+        $el.trigger('input').trigger('keyup').trigger('change').trigger('blur');
+      }
+    } catch (e) {}
+  });
+
+  // 7. Anti-Lumpuh Overlay Hitam Bootstrap (.modal-backdrop) di MAIN world:
+  //    Menutup modal via Bootstrap API resmi & menyapu bersih seluruh backdrop yatim + kunci scroll body!
+  window.addEventListener('esb:force-clean-modals', function () {
+    try {
+      if (window.jQuery) {
+        window.jQuery('.modal.in, .modal.show').each(function () {
+          try {
+            window.jQuery(this).modal('hide');
+          } catch (e) {}
+        });
+      }
+      document.querySelectorAll('.modal.in, .modal.show, .modal[style*="display: block"]').forEach(function (m) {
+        m.classList.remove('in', 'show');
+        m.style.display = 'none';
+        m.setAttribute('aria-hidden', 'true');
+      });
+      document.querySelectorAll('.modal-backdrop, .kv-loader-overlay, .blockUI').forEach(function (bd) {
+        if (bd && bd.parentNode) {
+          bd.parentNode.removeChild(bd);
+        }
+      });
+      if (document.body) {
+        document.body.classList.remove('modal-open');
+        document.body.style.overflow = '';
+        document.body.style.paddingRight = '';
+      }
+    } catch (e) {}
+  });
 })();
 

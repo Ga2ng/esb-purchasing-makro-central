@@ -8,7 +8,9 @@
     SHORTCUTS: 'esb_shortcuts',
     PREFERENCES: 'esb_preferences',
     LOGS: 'esb_activity_logs',
-    CONTEKAN: 'esb_contekan_suppliers'
+    CONTEKAN: 'esb_contekan_suppliers',
+    OPNAME_DATA: 'esb_stock_opname_data',
+    OPNAME_LOGS: 'esb_stock_opname_logs'
   };
 
   const MAX_LOGS = 2000;
@@ -998,6 +1000,267 @@
       await setToStorage(STORAGE_KEYS.LOGS, []);
       await setToStorage(STORAGE_KEYS.PREFERENCES, defaultPreferences);
       await setToStorage(STORAGE_KEYS.CONTEKAN, []);
+      await setToStorage(STORAGE_KEYS.OPNAME_DATA, null);
+      await setToStorage(STORAGE_KEYS.OPNAME_LOGS, []);
+      return true;
+    },
+
+    // ==========================================
+    // 7. STOCK OPNAME (DUAL SLOT: GUDANG & SECTION + LOGS)
+    // ==========================================
+    async getOpnameState() {
+      const defaultState = {
+        activeSlot: 'gudang', // 'gudang' | 'section'
+        meta: {
+          judul: '',
+          nama_kategori: '',
+          sub_kategori: '',
+          tanggal: '',
+          tanggal_label: ''
+        },
+        items: []
+      };
+      const saved = await getFromStorage(STORAGE_KEYS.OPNAME_DATA, null);
+      if (!saved || typeof saved !== 'object' || !Array.isArray(saved.items)) {
+        return defaultState;
+      }
+      return {
+        ...defaultState,
+        ...saved,
+        meta: { ...defaultState.meta, ...(saved.meta || {}) }
+      };
+    },
+
+    async setOpnameActiveSlot(slot) {
+      const state = await this.getOpnameState();
+      state.activeSlot = slot === 'section' ? 'section' : 'gudang';
+      await setToStorage(STORAGE_KEYS.OPNAME_DATA, state);
+      return state.activeSlot;
+    },
+
+    async importOpnameJson(rawInput, mode = 'replace') {
+      let parsed = rawInput;
+      if (typeof rawInput === 'string') {
+        let trimmed = rawInput.trim();
+        // Toleransi tinggi: jika user menempel potongan JSON tanpa kurung kurawal pembungkus { ... }
+        // seperti `"judul": "...", "items": [ ... ],` otomatis rapikan & bungkus dengan { ... }!
+        if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+          trimmed = '{' + trimmed.replace(/,\s*$/, '') + '}';
+        }
+        // Bersihkan trailing comma sebelum ] atau }
+        trimmed = trimmed.replace(/,\s*([\]}])/g, '$1');
+        try {
+          parsed = JSON.parse(trimmed);
+        } catch (err) {
+          throw new Error('Format JSON Stock Opname tidak valid: ' + err.message);
+        }
+      }
+
+      let rawItems = [];
+      let meta = {
+        judul: '',
+        nama_kategori: '',
+        sub_kategori: '',
+        tanggal: '',
+        tanggal_label: ''
+      };
+
+      if (Array.isArray(parsed)) {
+        rawItems = parsed;
+      } else if (parsed && typeof parsed === 'object') {
+        meta = {
+          judul: parsed.judul || parsed.title || '',
+          nama_kategori: parsed.nama_kategori || parsed.kategori || '',
+          sub_kategori: parsed.sub_kategori || '',
+          tanggal: parsed.tanggal || parsed.date || '',
+          tanggal_label: parsed.tanggal_label || ''
+        };
+        if (Array.isArray(parsed.items)) {
+          rawItems = parsed.items;
+        } else if (Array.isArray(parsed.data)) {
+          rawItems = parsed.data;
+        }
+      }
+
+      if (!Array.isArray(rawItems) || rawItems.length === 0) {
+        throw new Error('Tidak ditemukan array "items" produk pada JSON Stock Opname.');
+      }
+
+      const nowTs = Date.now();
+      const normalizedItems = rawItems
+        .map((row, idx) => {
+          const nama = String(row.nama || row.productName || row.name || '').trim();
+          if (!nama) return null;
+          const qtyGudang = row.qty_gudang !== undefined && row.qty_gudang !== null ? Number(row.qty_gudang) : 0;
+          const qtySection = row.qty_section !== undefined && row.qty_section !== null ? Number(row.qty_section) : 0;
+          const totalAll = row.total_all !== undefined && row.total_all !== null ? Number(row.total_all) : qtyGudang + qtySection;
+
+          return {
+            id: `opn_${nowTs}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+            no: row.no !== undefined ? row.no : idx + 1,
+            nama,
+            qty_gudang: isNaN(qtyGudang) ? 0 : qtyGudang,
+            satuan_by_kemasan: String(row.satuan_by_kemasan || row.satuan_by_sistem || '').trim().toUpperCase(),
+            qty_section: isNaN(qtySection) ? 0 : qtySection,
+            satuan_by_gram_ml: String(row.satuan_by_gram_ml || row.satuan_by_sistem || '').trim().toUpperCase(),
+            total_all: isNaN(totalAll) ? 0 : totalAll,
+            satuan_by_sistem: String(row.satuan_by_sistem || row.satuan_by_kemasan || '').trim().toUpperCase(),
+            is_tambahan_tulisan_tangan: !!row.is_tambahan_tulisan_tangan,
+            catatan: row.catatan || null,
+            // Dual-slot selection & status (tersimpan permanen walau direfresh!)
+            selectedGudang: true,
+            selectedSection: true,
+            statusGudang: null,  // { status: 'success'|'failed', esbName, inputQty, esbUnit, formula, reason, updatedAt }
+            statusSection: null
+          };
+        })
+        .filter(Boolean);
+
+      if (normalizedItems.length === 0) {
+        throw new Error('Tidak ada item produk valid yang memiliki nama.');
+      }
+
+      const currentState = await this.getOpnameState();
+      const finalItems = mode === 'merge' ? [...currentState.items, ...normalizedItems] : normalizedItems;
+      const newState = {
+        activeSlot: currentState.activeSlot || 'gudang',
+        meta: meta.judul || mode === 'replace' ? meta : currentState.meta,
+        items: finalItems
+      };
+
+      await setToStorage(STORAGE_KEYS.OPNAME_DATA, newState);
+      return { count: normalizedItems.length, total: finalItems.length };
+    },
+
+    async updateOpnameItemSlotStatus(itemId, slot, statusObj) {
+      const state = await this.getOpnameState();
+      const idx = state.items.findIndex((it) => it.id === itemId);
+      if (idx === -1) return null;
+
+      const isSection = slot === 'section';
+      const statusField = isSection ? 'statusSection' : 'statusGudang';
+      const selectField = isSection ? 'selectedSection' : 'selectedGudang';
+
+      const updatedItem = {
+        ...state.items[idx],
+        [statusField]: statusObj
+          ? { ...statusObj, updatedAt: new Date().toISOString() }
+          : null
+      };
+
+      // Jika sudah selesai diinput pada slot ini, otomatis lepas centang slot tersebut agar tidak dobel input!
+      if (statusObj && statusObj.status === 'success') {
+        updatedItem[selectField] = false;
+      }
+
+      state.items[idx] = updatedItem;
+      await setToStorage(STORAGE_KEYS.OPNAME_DATA, state);
+      return updatedItem;
+    },
+
+    async updateOpnameSelection(itemId, slot, checked) {
+      const state = await this.getOpnameState();
+      const idx = state.items.findIndex((it) => it.id === itemId);
+      if (idx === -1) return false;
+      const selectField = slot === 'section' ? 'selectedSection' : 'selectedGudang';
+      state.items[idx] = { ...state.items[idx], [selectField]: !!checked };
+      await setToStorage(STORAGE_KEYS.OPNAME_DATA, state);
+      return true;
+    },
+
+    async bulkUpdateOpnameSelection(slot, mode = 'all', visibleIds = null) {
+      const state = await this.getOpnameState();
+      const isSection = slot === 'section';
+      const selectField = isSection ? 'selectedSection' : 'selectedGudang';
+      const statusField = isSection ? 'statusSection' : 'statusGudang';
+      const qtyField = isSection ? 'qty_section' : 'qty_gudang';
+      const idSet = Array.isArray(visibleIds) ? new Set(visibleIds) : null;
+
+      state.items = state.items.map((item) => {
+        if (idSet && !idSet.has(item.id)) return item;
+        const st = item[statusField];
+        const isDone = st && st.status === 'success';
+        const qtyVal = Number(item[qtyField] || 0);
+
+        if (mode === 'all') return { ...item, [selectField]: true };
+        if (mode === 'none') return { ...item, [selectField]: false };
+        if (mode === 'pending') return { ...item, [selectField]: !isDone };
+        if (mode === 'nonzero') return { ...item, [selectField]: !isDone && qtyVal > 0 };
+        return item;
+      });
+
+      await setToStorage(STORAGE_KEYS.OPNAME_DATA, state);
+      return true;
+    },
+
+    async resetOpnameSlotStatuses(slot = 'current') {
+      const state = await this.getOpnameState();
+      state.items = state.items.map((item) => {
+        const copy = { ...item };
+        if (slot === 'gudang' || slot === 'both') {
+          copy.statusGudang = null;
+          copy.selectedGudang = true;
+        }
+        if (slot === 'section' || slot === 'both') {
+          copy.statusSection = null;
+          copy.selectedSection = true;
+        }
+        return copy;
+      });
+      await setToStorage(STORAGE_KEYS.OPNAME_DATA, state);
+      return true;
+    },
+
+    async deleteOpnameItem(itemId) {
+      const state = await this.getOpnameState();
+      state.items = state.items.filter((it) => it.id !== itemId);
+      await setToStorage(STORAGE_KEYS.OPNAME_DATA, state);
+      return true;
+    },
+
+    async clearOpnameData() {
+      await setToStorage(STORAGE_KEYS.OPNAME_DATA, null);
+      return true;
+    },
+
+    async getOpnameLogs() {
+      const logs = await getFromStorage(STORAGE_KEYS.OPNAME_LOGS, []);
+      return Array.isArray(logs) ? logs : [];
+    },
+
+    async addOpnameLog(entry) {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const localDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const localTime = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+      const logItem = {
+        logId: `oplog_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        date: localDate,
+        time: localTime,
+        timestamp: now.getTime(),
+        slot: entry.slot || 'gudang',
+        no: entry.no || '',
+        namaJson: entry.namaJson || '',
+        esbName: entry.esbName || '',
+        rawQty: entry.rawQty ?? 0,
+        rawUnit: entry.rawUnit || '',
+        inputQty: entry.inputQty ?? 0,
+        esbUnit: entry.esbUnit || '',
+        formula: entry.formula || '',
+        status: entry.status || 'success',
+        reason: entry.reason || ''
+      };
+
+      const logs = await this.getOpnameLogs();
+      logs.unshift(logItem);
+      if (logs.length > MAX_LOGS) logs.splice(MAX_LOGS);
+      await setToStorage(STORAGE_KEYS.OPNAME_LOGS, logs);
+      return logItem;
+    },
+
+    async clearOpnameLogs() {
+      await setToStorage(STORAGE_KEYS.OPNAME_LOGS, []);
       return true;
     }
   };

@@ -1785,3 +1785,160 @@ kbd {
   }
 }
 
+/* ============================================== */
+/* TAB 5: STOCK OPNAME DUAL-SLOT STYLES           */
+/* ============================================== */
+.opname-slot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.opname-slot-label-top {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.opname-slot-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.opname-slot-btn {
+  background: var(--bg-primary);
+  border: 1.5px solid var(--border-color);
+  border-radius: 8px;
+  padding: 8px 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: all 0.18s ease;
+  color: var(--text-muted);
+}
+
+.opname-slot-btn:hover {
+  border-color: #475569;
+  color: var(--text-main);
+}
+
+.opname-slot-btn .slot-title {
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.opname-slot-btn .slot-sub {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  opacity: 0.85;
+}
+
+.opname-slot-btn.active[data-slot="gudang"] {
+  background: rgba(6, 182, 212, 0.15);
+  border-color: var(--accent-cyan);
+  color: #38bdf8;
+  box-shadow: 0 0 10px rgba(6, 182, 212, 0.25);
+}
+
+.opname-slot-btn.active[data-slot="section"] {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: #f59e0b;
+  color: #fbbf24;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
+}
+
+.opname-doc-meta {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 6px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.doc-meta-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.doc-meta-sub {
+  font-size: 10px;
+  color: #93c5fd;
+}
+
+.opname-dual-qty-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.opname-qty-box {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.opname-qty-box.is-active-slot-gudang {
+  border-color: rgba(6, 182, 212, 0.65);
+  background: rgba(6, 182, 212, 0.1);
+}
+
+.opname-qty-box.is-active-slot-section {
+  border-color: rgba(245, 158, 11, 0.65);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.opname-qty-box .qty-slot-cap {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.opname-qty-box .qty-slot-val {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.opname-at-tag {
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.opname-action-btn-row {
+  flex-wrap: wrap;
+}
+
+.btn-warning-outline {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.btn-warning-outline:hover {
+  background: rgba(245, 158, 11, 0.26);
+  border-color: #f59e0b;
+  color: #fef3c7;
+}
+
+
