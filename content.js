@@ -535,6 +535,24 @@
 
   // Kamus Pembenaran Khusus sesuai data Form Supplier ESB
   const SPECIAL_SUPPLIER_REWRITES = [
+    // MULTI RASA -> MULTIRASA - TOKO ROTI
+    {
+      test: /\bMULTI\s*RASA\b/i,
+      keywords: ['MULTIRASA - TOKO ROTI', 'MULTIRASA'],
+      exact: true
+    },
+    // EFRATA MINERAL -> EFRATA JOGJA
+    {
+      test: /\bEFRATA\s*MINERAL\b/i,
+      keywords: ['EFRATA JOGJA', 'EFRATA'],
+      exact: true
+    },
+    // CV TIGA DOMINASI INDONESIA -> CV TIGA DOMINASI
+    {
+      test: /\b(?:CV\.?\s*)?TIGA\s*DOMINASI\s*INDONESIA\b/i,
+      keywords: ['CV TIGA DOMINASI', 'TIGA DOMINASI'],
+      exact: true
+    },
     // PEMPEK NOPI -> MAMA CARISA (PEMPEK)
     {
       test: /\b(?:PEMPEK\s*NOPI|MAMA\s*CARISA)\b/i,
@@ -598,13 +616,22 @@
 
     if (words.length === 0) return keywords;
 
+    // 0. PRIORITAS UTAMA: Kamus mapping eksak (misal MULTI RASA -> MULTIRASA - TOKO ROTI, EFRATA MINERAL -> EFRATA JOGJA, CV TIGA DOMINASI INDONESIA -> CV TIGA DOMINASI)
+    for (const rule of SPECIAL_SUPPLIER_REWRITES) {
+      if (rule.exact && (rule.test.test(fullNormalized) || rule.test.test(String(supplierRaw || '')))) {
+        for (const replacementKw of rule.keywords) {
+          addKw(replacementKw);
+        }
+      }
+    }
+
     // 1. CARI DULU SESUAI NAMA SUPPLIER ASLI (bersih dari gelar PT/CV/UD)
     addKw(fullNormalized);
 
     // 2. KAMUS PEMBENARAN KHUSUS SUPPLIER ESB (moxpusat->mox, pumpkin->pumkin, stube->ice tube, hasanah)
     const matchedSpecialKeywords = [];
     for (const rule of SPECIAL_SUPPLIER_REWRITES) {
-      if (rule.test.test(fullNormalized) || rule.test.test(String(supplierRaw || ''))) {
+      if (!rule.exact && (rule.test.test(fullNormalized) || rule.test.test(String(supplierRaw || '')))) {
         for (const replacementKw of rule.keywords) {
           matchedSpecialKeywords.push(replacementKw);
           // Jika ada kode outlet wilayah (misal CDM -> MALANG, CYD -> JOGJA), coba dulu dengan nama wilayahnya lalu versi umumnya
