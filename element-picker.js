@@ -74,12 +74,20 @@
       }
     }
 
-    // 5. Cek aria-label
+    // 5. Cek aria-label & aria-labelledby (penting untuk dropdown Select2)
     const ariaLabel = el.getAttribute('aria-label');
     if (ariaLabel) {
       const ariaSelector = `${tagName}[aria-label="${escapeAttr(ariaLabel)}"]`;
       if (document.querySelectorAll(ariaSelector).length === 1) {
         return ariaSelector;
+      }
+    }
+
+    const ariaLabelledBy = el.getAttribute('aria-labelledby');
+    if (ariaLabelledBy && !isDynamicId(ariaLabelledBy)) {
+      const ariaBySelector = `${tagName}[aria-labelledby="${escapeAttr(ariaLabelledBy)}"]`;
+      if (document.querySelectorAll(ariaBySelector).length === 1) {
+        return ariaBySelector;
       }
     }
 

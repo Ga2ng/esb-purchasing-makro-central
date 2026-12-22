@@ -201,6 +201,87 @@
     }, 1200);
   }
 
+  // Deteksi apakah elemen adalah komponen dropdown Select2 (atau berada di dalamnya)
+  function findSelect2Selection(el) {
+    if (!el || el.nodeType !== Node.ELEMENT_NODE) return null;
+    if (el.classList && el.classList.contains('select2-selection')) return el;
+    const closest = el.closest ? el.closest('.select2-selection') : null;
+    if (closest) return closest;
+    const inside = el.querySelector ? el.querySelector('.select2-selection') : null;
+    if (inside) return inside;
+    // Jika target adalah <select> asli yang dibungkus Select2
+    if (el.tagName === 'SELECT' && el.nextElementSibling && el.nextElementSibling.classList && el.nextElementSibling.classList.contains('select2-container')) {
+      return el.nextElementSibling.querySelector('.select2-selection');
+    }
+    return null;
+  }
+
+  // Buka / toggle dropdown Select2 (Select2 mendengarkan event mousedown, bukan click biasa)
+  function triggerSelect2Interaction(selectionEl, mode = 'CLICK') {
+    if (!selectionEl) return false;
+
+    try {
+      selectionEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    } catch (e) {
+      selectionEl.scrollIntoView(false);
+    }
+
+    const isExpanded = selectionEl.getAttribute('aria-expanded') === 'true';
+
+    // Fokuskan combobox Select2 dulu
+    try {
+      selectionEl.focus({ preventScroll: true });
+    } catch (e) {
+      selectionEl.focus();
+    }
+
+    // Jika mode FOCUS dan dropdown sudah terbuka, cukup fokuskan kolom search-nya
+    if (mode === 'FOCUS' && isExpanded) {
+      const openSearch = document.querySelector('.select2-container--open .select2-search__field');
+      if (openSearch && isElementVisible(openSearch)) {
+        openSearch.focus();
+      }
+      applyFocusHighlight(selectionEl);
+      return true;
+    }
+
+    // Kirim rangkaian MouseEvent lengkap (mousedown -> mouseup -> click) agar jQuery Select2 merespons
+    const mouseOpts = {
+      bubbles: true,
+      cancelable: true,
+      view: window,
+      button: 0,
+      buttons: 1,
+      which: 1
+    };
+
+    try {
+      selectionEl.dispatchEvent(new PointerEvent('pointerdown', { ...mouseOpts, pointerId: 1, isPrimary: true }));
+    } catch (e) {
+      // Abaikan jika browser tidak mendukung PointerEvent
+    }
+    selectionEl.dispatchEvent(new MouseEvent('mousedown', mouseOpts));
+    try {
+      selectionEl.dispatchEvent(new PointerEvent('pointerup', { ...mouseOpts, pointerId: 1, isPrimary: true }));
+    } catch (e) {
+      // Abaikan
+    }
+    selectionEl.dispatchEvent(new MouseEvent('mouseup', mouseOpts));
+    selectionEl.dispatchEvent(new MouseEvent('click', mouseOpts));
+
+    applyFocusHighlight(selectionEl);
+
+    // Setelah dropdown terbuka, otomatis fokuskan input pencarian Select2 jika ada
+    setTimeout(() => {
+      const openSearch = document.querySelector('.select2-container--open .select2-search__field');
+      if (openSearch && isElementVisible(openSearch)) {
+        openSearch.focus();
+      }
+    }, 60);
+
+    return true;
+  }
+
   // Eksekusi shortcut berdasarkan action: FOCUS atau CLICK
   function executeShortcut(shortcut, options = {}) {
     const el = findTargetElement(shortcut);
@@ -213,6 +294,19 @@
     }
 
     const action = (shortcut.action || 'FOCUS').toUpperCase();
+
+    // ==========================================
+    // 0. KHUSUS DROPDOWN SELECT2 (baik mode CLICK maupun FOCUS)
+    // ==========================================
+    const select2Selection = findSelect2Selection(el);
+    if (select2Selection) {
+      triggerSelect2Interaction(select2Selection, action);
+      if (options.showToast !== false) {
+        const icon = action === 'CLICK' ? '🖱️' : '🎯';
+        showToast(`${icon} Dropdown Select2: ${shortcut.name}`, 'info');
+      }
+      return true;
+    }
 
     // ==========================================
     // 1. ACTION: CLICK (Khusus Checkbox, Radio, Button, Toggle)
