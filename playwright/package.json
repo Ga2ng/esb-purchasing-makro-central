@@ -1,0 +1,18 @@
+{
+  "name": "esb-playwright-macro",
+  "version": "1.0.0",
+  "description": "Playwright Automation Macro for ESB ERP Form Input",
+  "main": "playwright-macro.js",
+  "scripts": {
+    "start": "node playwright-macro.js",
+    "macro:cdp": "node playwright-macro.js --cdp=http://localhost:9222",
+    "macro": "node playwright-macro.js"
+  },
+  "keywords": ["esb", "playwright", "macro", "automation"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
+

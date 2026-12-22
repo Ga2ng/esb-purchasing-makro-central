@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "tool": "Audit Data Tools",
+    "version": "2.4.0",
+    "sourceSheet": "ARSIP HPP CIAMSO LAMA",
+    "exportedAt": "2026-11-19T04:00:16.130Z",
+    "format": "array-of-objects"
+  },
+  "data": [
+    {
+      "No.": 1,
+      "Tanggal Terima": "Tuesday, 03 November 2026",
+      "No Good Receive": "GR202611030154",
+      "Nomor Invoice": null,
+      "Items": "ICE CREAM",
+      "Outlet": "CJB",
+      "Qty": "2PAIL",
+      "Amount (Before Tax)": 270270,
+      "PPN": 0.11,
+      "Amount (After Tax)": 300000,
+      "SubTotal": 300000,
+      "Suplier / Vendor": "PT INDOLAKTO JEMBER",
+      "No rek. BCA": 249755666,
+      "An. Account": "PT INDOLAKTO JEMBER"
+    },
+    {
+      "No.": 2,
+      "Tanggal Terima": "Monday, 09 November 2026",
+      "No Good Receive": "GR202611090025",
+      "Nomor Invoice": null,
+      "Items": "HYDRO MILK",
+      "Outlet": "CJB",
+      "Qty": "1CART",
+      "Amount (Before Tax)": 324324,
+      "PPN": 0.11,
+      "Amount (After Tax)": 359999,
+      "SubTotal": 719998,
+      "Suplier / Vendor": "PT ENSEVAL PUTERA JEMBER",
+      "No rek. BCA": 245255000,
+      "An. Account": "PT ENSEVAL PUTERA MEGATRADING"
+    },
+    {
+      "No.": 3,
+      "Tanggal Terima": "Friday, 13 November 2026",
+      "No Good Receive": "GR202611130046",
+      "Nomor Invoice": null,
+      "Items": "HYDRO MILK",
+      "Outlet": "CJB",
+      "Qty": "1CART",
+      "Amount (Before Tax)": 324324,
+      "PPN": 0.11,
+      "Amount (After Tax)": 359999,
+      "SubTotal": null,
+      "Suplier / Vendor": "PT ENSEVAL PUTERA JEMBER",
+      "No rek. BCA": 245255000,
+      "An. Account": "PT ENSEVAL PUTERA MEGATRADING"
+    }
+  ]
+}
+
